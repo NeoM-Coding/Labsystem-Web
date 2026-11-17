@@ -216,6 +216,22 @@ export const errorCatalog = {
     "type": "NOT_FOUND",
     "domain": "base"
   },
+  "120113": {
+    "name": "LABORATORY_HAS_DEVICES",
+    "code": 120113,
+    "httpStatus": 409,
+    "message": "实验室仍有关联设备，请先移除或迁移设备",
+    "type": "CONFLICT",
+    "domain": "base"
+  },
+  "120114": {
+    "name": "LABORATORY_HAS_GATEWAYS",
+    "code": 120114,
+    "httpStatus": 409,
+    "message": "实验室仍有关联网关，请先解除网关绑定或删除网关",
+    "type": "CONFLICT",
+    "domain": "base"
+  },
   "160101": {
     "name": "BI_TIME_DIMENSION_REQUIRED",
     "code": 160101,
@@ -607,6 +623,126 @@ export const errorCatalog = {
     "message": "设备轮询状态更新失败",
     "type": "INTERNAL",
     "domain": "mqtt"
+  },
+  "100012": {
+    "name": "DUPLICATE_KEY",
+    "code": 100012,
+    "httpStatus": 409,
+    "message": "数据已存在，唯一键冲突",
+    "type": "CONFLICT",
+    "domain": "common"
+  },
+  "130123": {
+    "name": "MQTT_GATEWAY_SEND_TOPIC_CONFLICT",
+    "code": 130123,
+    "httpStatus": 409,
+    "message": "网关发送主题已被占用",
+    "type": "CONFLICT",
+    "domain": "mqtt"
+  },
+  "130124": {
+    "name": "MQTT_GATEWAY_ACCEPT_TOPIC_CONFLICT",
+    "code": 130124,
+    "httpStatus": 409,
+    "message": "网关接收主题已被占用",
+    "type": "CONFLICT",
+    "domain": "mqtt"
+  },
+  "100013": {
+    "name": "DATA_CONSTRAINT_VIOLATION",
+    "code": 100013,
+    "httpStatus": 409,
+    "message": "数据违反完整性约束",
+    "type": "CONFLICT",
+    "domain": "common"
+  },
+  "100014": {
+    "name": "DATA_STORE_UNAVAILABLE",
+    "code": 100014,
+    "httpStatus": 503,
+    "message": "数据服务暂不可用，请稍后重试",
+    "type": "DEPENDENCY",
+    "domain": "common"
+  },
+  "100015": {
+    "name": "DATA_ACCESS_FAILED",
+    "code": 100015,
+    "httpStatus": 500,
+    "message": "数据读写失败",
+    "type": "INTERNAL",
+    "domain": "common"
+  },
+  "100016": {
+    "name": "DATA_CONCURRENT_UPDATE",
+    "code": 100016,
+    "httpStatus": 409,
+    "message": "数据正在被其他操作修改，请重试",
+    "type": "CONFLICT",
+    "domain": "common"
+  },
+  "100017": {
+    "name": "OBJECT_STORAGE_FAILED",
+    "code": 100017,
+    "httpStatus": 503,
+    "message": "文件存储服务暂不可用，请稍后重试",
+    "type": "DEPENDENCY",
+    "domain": "common"
+  },
+  "110004": {
+    "name": "AUTH_DEPENDENCY_FAILED",
+    "code": 110004,
+    "httpStatus": 503,
+    "message": "权限服务暂不可用，请稍后重试",
+    "type": "DEPENDENCY",
+    "domain": "auth"
+  },
+  "160103": {
+    "name": "BI_MAINTENANCE_FAILED",
+    "code": 160103,
+    "httpStatus": 500,
+    "message": "BI 维护任务执行失败",
+    "type": "INTERNAL",
+    "domain": "bi"
+  },
+  "120112": {
+    "name": "COMPENSATION_TASK_FAILED",
+    "code": 120112,
+    "httpStatus": 500,
+    "message": "补偿任务执行失败",
+    "type": "INTERNAL",
+    "domain": "base"
+  },
+  "140103": {
+    "name": "RULE_ALERT_RECORD_INVALID",
+    "code": 140103,
+    "httpStatus": 500,
+    "message": "规则告警记录无法读取",
+    "type": "INTERNAL",
+    "domain": "rule"
+  },
+  "160104": {
+    "name": "BI_LEASE_LOST",
+    "code": 160104,
+    "httpStatus": 409,
+    "message": "BI 任务执行权已失效，将由调度器重新领取",
+    "type": "CONFLICT",
+    "domain": "bi"
+  },
+  "160105": {
+    "name": "BI_ARCHIVE_INCONSISTENT",
+    "code": 160105,
+    "httpStatus": 409,
+    "message": "归档数据与源记录不一致",
+    "type": "CONFLICT",
+    "domain": "bi"
+  },
+  "160106": {
+    "name": "BI_ARCHIVE_INVALID",
+    "code": 160106,
+    "httpStatus": 500,
+    "message": "归档文件校验失败",
+    "type": "INTERNAL",
+    "domain": "bi"
   }
 } as const
 
@@ -638,6 +774,8 @@ export const ErrorCode = {
   "CONTACT_LOGIN_ASSIGNMENT_FORBIDDEN": 120109,
   "SELF_DELETION_FORBIDDEN": 120110,
   "CONTACT_NOT_FOUND": 120111,
+  "LABORATORY_HAS_DEVICES": 120113,
+  "LABORATORY_HAS_GATEWAYS": 120114,
   "BI_TIME_DIMENSION_REQUIRED": 160101,
   "BI_CURRENT_SEMESTER_NOT_FOUND": 160102,
   "SEMESTER_NAME_CONFLICT": 150101,
@@ -686,5 +824,20 @@ export const ErrorCode = {
   "STRATEGY_ALREADY_EXISTS": 140101,
   "STRATEGY_NOT_FOUND": 140102,
   "MQTT_POLL_TASK_INVALID": 130121,
-  "MQTT_POLL_UPDATE_FAILED": 130122
+  "MQTT_POLL_UPDATE_FAILED": 130122,
+  "DUPLICATE_KEY": 100012,
+  "MQTT_GATEWAY_SEND_TOPIC_CONFLICT": 130123,
+  "MQTT_GATEWAY_ACCEPT_TOPIC_CONFLICT": 130124,
+  "DATA_CONSTRAINT_VIOLATION": 100013,
+  "DATA_STORE_UNAVAILABLE": 100014,
+  "DATA_ACCESS_FAILED": 100015,
+  "DATA_CONCURRENT_UPDATE": 100016,
+  "OBJECT_STORAGE_FAILED": 100017,
+  "AUTH_DEPENDENCY_FAILED": 110004,
+  "BI_MAINTENANCE_FAILED": 160103,
+  "COMPENSATION_TASK_FAILED": 120112,
+  "RULE_ALERT_RECORD_INVALID": 140103,
+  "BI_LEASE_LOST": 160104,
+  "BI_ARCHIVE_INCONSISTENT": 160105,
+  "BI_ARCHIVE_INVALID": 160106
 } as const

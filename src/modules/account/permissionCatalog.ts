@@ -2,6 +2,16 @@ import type { PermissionTreeNode } from './types'
 
 export const defaultPermissionTree: PermissionTreeNode[] = [
   {
+    id: 'device-control', label: '设备控制', description: '按设备类型授予控制权限，仍受实验室范围限制',
+    children: [
+      { id: 'control-access', label: '门禁控制', relation: 'access_control_controller' },
+      { id: 'control-aircondition', label: '空调控制', relation: 'aircondition_control_controller' },
+      { id: 'control-circuitbreak', label: '断路器控制', relation: 'circuitbreak_control_controller' },
+      { id: 'control-light', label: '灯光控制', relation: 'light_control_controller' },
+      { id: 'control-sensor', label: '传感器指令', relation: 'sensor_control_controller' },
+    ],
+  },
+  {
     id: 'system',
     label: '系统管理',
     description: '系统级身份与账号管理能力',

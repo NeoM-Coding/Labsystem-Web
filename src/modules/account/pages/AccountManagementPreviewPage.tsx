@@ -26,6 +26,7 @@ const previewUsers: ManagedUser[] = [
 ]
 
 const previewDataSource: AccountManagementDataSource = {
+  deleteUser: async () => undefined,
   listLaboratories: async () => [{ id: 'preview-lab-1', laboratoryName: '电子实验室' }, { id: 'preview-lab-2', laboratoryName: '物理实验室' }],
   listLaboratoryScopes: async () => ['preview-lab-1'],
   listUsers: async () => previewUsers,

@@ -15,6 +15,10 @@ export function listUsers(keyword = '') {
   )
 }
 
+export async function deleteUser(userId: string) {
+  await apiRequest<null>(() => http.delete(`/users/${userId}`), '删除用户失败')
+}
+
 export function listUserPermissions(userId: string) {
   return apiRequest<string[]>(
     () => http.get(`/users/${userId}/permissions`),

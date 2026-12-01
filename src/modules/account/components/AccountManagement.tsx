@@ -4,6 +4,7 @@ import { listUserLaboratoryScopes } from '../api/accounts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   createContact,
+  deleteUser,
   createUser,
   listUserPermissions,
   listUsers,
@@ -22,6 +23,7 @@ import type {
 } from '../types'
 
 export interface AccountManagementDataSource {
+  deleteUser?: (userId: string) => Promise<void>
   listLaboratories?: () => Promise<{ id: string; laboratoryName: string }[]>
   listLaboratoryScopes?: (userId: string) => Promise<string[]>
   listUsers: (keyword?: string) => Promise<ManagedUser[]>
@@ -38,6 +40,7 @@ export interface AccountManagementProps {
 }
 
 const accountManagementDataSource: AccountManagementDataSource = {
+  deleteUser,
   listLaboratories: () => getLaboratories([], []),
   listLaboratoryScopes: listUserLaboratoryScopes,
   listUsers,
@@ -427,6 +430,20 @@ export function AccountManagement({
   const [editor, setEditor] = useState<{ mode: EditorMode; target: ManagedUser | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<ManagedUser | null>(null)
+  const deleteSelected = async () => {
+    if (!deleting || !dataSource.deleteUser) return
+    setBusy(true)
+    try {
+      const permissions = await dataSource.listUserPermissions(deleting.id)
+      if (deleting.username || permissions.includes('super_admin')) throw new Error('系统用户和超级管理员禁止删除')
+      await dataSource.deleteUser(deleting.id)
+      replaceUsers(Object.values(useAccountStore.getState().usersById).filter((user) => user.id !== deleting.id))
+      setNotice(`联系人“${deleting.name}”已删除`)
+      setDeleting(null)
+    } catch (cause) { setStoreError(localErrorMessage(cause, '删除用户失败')) }
+    finally { setBusy(false) }
+  }
   const [targetRelations, setTargetRelations] = useState<AppRelation[]>([])
   const [laboratories, setLaboratories] = useState<{ id: string; laboratoryName: string }[]>([])
   const [targetLaboratoryIds, setTargetLaboratoryIds] = useState<string[]>([])
@@ -595,6 +612,9 @@ export function AccountManagement({
                     <button type="button" onClick={() => { void openEditor('edit-user', user) }} className="rounded-lg px-3 py-2 text-xs font-bold text-[#176c4e] hover:bg-[#e9f3ef] active:scale-[.96]">
                       编辑与授权
                     </button>
+                    <button type="button" disabled={Boolean(user.username) || user.id === effectiveOperatorUserId || !dataSource.deleteUser}
+                      title={user.username ? '系统用户禁止删除' : '删除联系人（超级管理员禁止删除）'}
+                      onClick={() => setDeleting(user)} className="rounded-lg px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">删除</button>
                   </td>
                 </tr>
               ))}
@@ -609,6 +629,10 @@ export function AccountManagement({
         {status === 'loading' && <div className="grid min-h-40 place-items-center border-t border-[#e5ece8] text-sm text-[#73827c]">正在加载系统用户…</div>}
       </div>
 
+      {deleting && <div className="fixed inset-0 z-50 grid place-items-center bg-black/30 p-4"><section role="alertdialog" aria-modal="true" aria-label="确认删除用户" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+        <h3 className="font-bold">删除联系人“{deleting.name}”？</h3><p className="mt-2 text-sm text-slate-600">删除后将清理其授权和登录上下文，此操作不可撤销。</p>
+        <div className="mt-5 flex justify-end gap-3"><button type="button" disabled={busy} onClick={() => setDeleting(null)} className="rounded-xl bg-slate-100 px-4 py-2">取消</button><button type="button" disabled={busy} onClick={() => void deleteSelected()} className="rounded-xl bg-red-700 px-4 py-2 text-white">{busy ? '删除中…' : '确认删除'}</button></div>
+      </section></div>}
       {editor && (
         <AccountEditor
           key={`${editor.mode}-${editor.target?.id ?? 'new'}`}

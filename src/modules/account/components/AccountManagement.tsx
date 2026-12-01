@@ -1,4 +1,6 @@
 import { localErrorMessage } from '@/shared/api/apiErrors'
+import { getLaboratories } from '@/modules/laboratory/api/laboratories'
+import { listUserLaboratoryScopes } from '../api/accounts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   createContact,
@@ -20,6 +22,8 @@ import type {
 } from '../types'
 
 export interface AccountManagementDataSource {
+  listLaboratories?: () => Promise<{ id: string; laboratoryName: string }[]>
+  listLaboratoryScopes?: (userId: string) => Promise<string[]>
   listUsers: (keyword?: string) => Promise<ManagedUser[]>
   listUserPermissions: (userId: string) => Promise<string[]>
   createUser: (draft: UserCreateDraft) => Promise<ManagedUser>
@@ -34,6 +38,8 @@ export interface AccountManagementProps {
 }
 
 const accountManagementDataSource: AccountManagementDataSource = {
+  listLaboratories: () => getLaboratories([], []),
+  listLaboratoryScopes: listUserLaboratoryScopes,
   listUsers,
   listUserPermissions,
   createUser,
@@ -241,6 +247,8 @@ function AccountEditor({
   editableRelations,
   permissionsLoading,
   permissionsError,
+  laboratories,
+  initialLaboratoryIds,
 }: {
   mode: EditorMode
   target: ManagedUser | null
@@ -253,6 +261,8 @@ function AccountEditor({
   editableRelations: ReadonlySet<AppRelation>
   permissionsLoading: boolean
   permissionsError: string | null
+  laboratories: { id: string; laboratoryName: string }[]
+  initialLaboratoryIds: string[]
 }) {
   const editing = mode === 'edit-user'
   const contactMode = mode === 'create-contact'
@@ -267,6 +277,9 @@ function AccountEditor({
   }))
   const [contact, setContact] = useState(emptyContact)
   const [replaceConfirmed, setReplaceConfirmed] = useState(false)
+  const [laboratoryIds, setLaboratoryIds] = useState(initialLaboratoryIds)
+  const [laboratorySearch, setLaboratorySearch] = useState('')
+  useEffect(() => { setLaboratoryIds(initialLaboratoryIds) }, [initialLaboratoryIds])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -297,9 +310,10 @@ function AccountEditor({
             mark: user.mark,
           },
           appRelations: user.appRelations,
+          laboratoryIds,
         })
       } else {
-        await onSaveUser(user)
+        await onSaveUser({ ...user, laboratoryIds })
       }
     } catch (cause) {
       setError(localErrorMessage(cause, '保存失败'))
@@ -359,10 +373,21 @@ function AccountEditor({
                   <p className="mb-2 text-xs font-bold text-[#65766f]">应用权限</p>
                   <PermissionTree nodes={permissionTree} selected={user.appRelations} editable={editableRelations} onChange={(appRelations) => setUser({ ...user, appRelations })} />
                 </div>
+                <div className="mt-4 rounded-2xl border border-[#dce6e1] bg-white p-4">
+                  <h4 className="text-sm font-bold">实验室范围</h4>
+                  <p className="mt-1 text-xs text-[#65766f]">应用权限决定可执行的操作，实验室范围决定操作适用于哪些实验室；此处不会变更实验室负责人。</p>
+                  <input aria-label="搜索授权实验室" placeholder="按实验室名称搜索" value={laboratorySearch} onChange={(event) => setLaboratorySearch(event.target.value)} className={`${inputClass} mt-3 w-full`} />
+                  <div className="mt-3 grid max-h-56 gap-2 overflow-y-auto">
+                    {laboratories.filter((lab) => lab.laboratoryName.includes(laboratorySearch.trim())).map((lab) => <label key={lab.id} className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" disabled={permissionsLoading || Boolean(permissionsError)} checked={laboratoryIds.includes(lab.id)} onChange={(event) => setLaboratoryIds((ids) => event.target.checked ? [...ids, lab.id] : ids.filter((id) => id !== lab.id))} />{lab.laboratoryName}
+                    </label>)}
+                  </div>
+                  <p className="mt-2 text-xs text-[#65766f]">已选择 {laboratoryIds.length} 个。超出你可转授范围的原有授权将保留。</p>
+                </div>
                 {editing && (
                   <label className="mt-4 flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-950">
                     <input type="checkbox" checked={replaceConfirmed} onChange={(event) => setReplaceConfirmed(event.target.checked)} className="mt-0.5 size-4 accent-amber-700" />
-                    我确认已核对完整授权；未选中的应用权限将被撤销。实验室可见成员请在实验室管理页维护。
+                    我确认已核对完整授权；未选中的应用权限和可编辑实验室范围将被撤销。
                   </label>
                 )}
               </section>
@@ -403,6 +428,8 @@ export function AccountManagement({
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [targetRelations, setTargetRelations] = useState<AppRelation[]>([])
+  const [laboratories, setLaboratories] = useState<{ id: string; laboratoryName: string }[]>([])
+  const [targetLaboratoryIds, setTargetLaboratoryIds] = useState<string[]>([])
   const [editableRelations, setEditableRelations] = useState<ReadonlySet<AppRelation>>(new Set())
   const [permissionsLoading, setPermissionsLoading] = useState(false)
   const [permissionsError, setPermissionsError] = useState<string | null>(null)
@@ -412,6 +439,8 @@ export function AccountManagement({
   const openEditor = async (mode: EditorMode, target: ManagedUser | null) => {
     setNotice(null)
     setTargetRelations([])
+    setTargetLaboratoryIds([])
+    setLaboratories([])
     setEditableRelations(new Set())
     setPermissionsLoading(false)
     setPermissionsError(null)
@@ -423,13 +452,17 @@ export function AccountManagement({
     }
     setPermissionsLoading(true)
     try {
-      const [ownedRaw, targetRaw] = await Promise.all([
+      const [ownedRaw, targetRaw, labs, scope] = await Promise.all([
         dataSource.listUserPermissions(effectiveOperatorUserId),
         target ? dataSource.listUserPermissions(target.id) : Promise.resolve([]),
+        dataSource.listLaboratories?.() ?? Promise.resolve([]),
+        target ? dataSource.listLaboratoryScopes?.(target.id) ?? Promise.resolve([]) : Promise.resolve([]),
       ])
       const owned = ownedRaw.filter((value): value is AppRelation => knownRelations.has(value as AppRelation))
       const existing = targetRaw.filter((value): value is AppRelation => knownRelations.has(value as AppRelation))
       setTargetRelations(existing)
+      setLaboratories(labs)
+      setTargetLaboratoryIds(scope)
       setEditableRelations(new Set(owned.includes('super_admin') ? knownRelations : owned))
     } catch (cause) {
       setPermissionsError(localErrorMessage(cause, '权限范围加载失败'))
@@ -587,6 +620,8 @@ export function AccountManagement({
           onSaveContact={saveContact}
           onClose={() => setEditor(null)}
           initialAppRelations={targetRelations}
+          laboratories={laboratories}
+          initialLaboratoryIds={targetLaboratoryIds}
           editableRelations={editableRelations}
           permissionsLoading={permissionsLoading}
           permissionsError={permissionsError}

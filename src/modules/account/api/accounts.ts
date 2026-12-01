@@ -22,6 +22,10 @@ export function listUserPermissions(userId: string) {
   )
 }
 
+export function listUserLaboratoryScopes(userId: string) {
+  return apiRequest<string[]>(() => http.get(`/users/${userId}/laboratory-scopes`), '加载实验室授权范围失败')
+}
+
 export function createUser(draft: UserCreateDraft) {
   return apiRequest<ManagedUser>(
     () => http.post('/users', draft),

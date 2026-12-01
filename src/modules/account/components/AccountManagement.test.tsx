@@ -30,6 +30,21 @@ function dataSource(overrides: Partial<AccountManagementDataSource> = {}): Accou
 }
 
 describe('AccountManagement', () => {
+  it('edits laboratory scope and preserves grants outside the operator scope', async () => {
+    const source = dataSource({
+      listLaboratories: async () => [{ id: 'lab-1', laboratoryName: '电子实验室' }, { id: 'lab-2', laboratoryName: '物理实验室' }],
+      listLaboratoryScopes: async () => ['lab-1', 'outside-scope'],
+    })
+    render(<AccountManagement dataSource={source} operatorUserId="operator-1" />)
+    await screen.findByText('张老师')
+    fireEvent.click(screen.getByRole('button', { name: '编辑与授权' }))
+    await waitFor(() => expect(screen.getByLabelText('电子实验室')).toBeChecked())
+    fireEvent.click(screen.getByLabelText('电子实验室'))
+    fireEvent.click(screen.getByLabelText('物理实验室'))
+    fireEvent.click(screen.getByLabelText(/我确认已核对完整授权/))
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(source.updateUser).toHaveBeenCalledWith('user-1', expect.objectContaining({ laboratoryIds: ['outside-scope', 'lab-2'] })))
+  })
   afterEach(() => {
     cleanup()
     useAccountStore.getState().clear()

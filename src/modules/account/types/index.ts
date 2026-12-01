@@ -34,6 +34,7 @@ export type AppRelation =
   | 'data_analyst'
 
 export interface UserCreateDraft {
+  laboratoryIds?: string[]
   name: string
   username: string
   password: string
@@ -44,6 +45,7 @@ export interface UserCreateDraft {
 }
 
 export interface UserUpdateDraft {
+  laboratoryIds?: string[]
   user: Partial<ManagedUser>
   appRelations: AppRelation[]
 }

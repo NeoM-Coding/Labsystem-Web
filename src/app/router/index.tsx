@@ -50,6 +50,7 @@ const StrategyManagementPreviewPage = lazy(
 const StrategyRevisionFormPreviewPage = lazy(
   () => import('@/modules/strategy/pages/StrategyRevisionFormPreviewPage'),
 )
+const TimetableTimeCardPreviewPage = lazy(() => import('@/modules/strategy/pages/TimetableTimeCardPreviewPage'))
 const TimetableImportPage = lazy(() => import("@/modules/edu/pages/TimetableImportPage"))
 const TimetableImportPreviewPage = lazy(() => import("@/modules/edu/pages/TimetableImportPreviewPage"))
 const SchedulingPage = lazy(() => import('@/modules/edu/pages/SchedulingPage'))
@@ -143,6 +144,10 @@ export const router = createBrowserRouter([
           {
             path: 'previews/strategy-revision-form',
             element: render(<StrategyRevisionFormPreviewPage />),
+          },
+          {
+            path: 'previews/timetable-time-card',
+            element: render(<TimetableTimeCardPreviewPage />),
           },
           {
             path: 'previews/edu-scheduling',

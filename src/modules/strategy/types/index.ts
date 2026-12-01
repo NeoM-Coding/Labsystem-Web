@@ -35,7 +35,33 @@ export interface TimeCondition {
   timePoint?: string | null
 }
 
+export interface CourseTimeRule {
+  ruleId: string
+  sourceTimetableId: string | null
+  courseName: string
+  teacherName: string
+  startSection?: number | null
+  endSection?: number | null
+  startWeek: number
+  endWeek: number
+  weekType: "Single" | "Double" | "Both"
+  weekday: number
+  startTime: string
+  endTime: string
+}
+
+export interface TimetableSnapshot {
+  laboratoryId: string
+  semesterId: string
+  semesterStartDate: string
+  semesterEndDate: string
+  zoneId: string
+  rules: CourseTimeRule[]
+}
+
 export interface TimeConditionGroup {
+  sourceType?: "STANDARD" | "TIMETABLE"
+  timetable?: TimetableSnapshot | null
   groupId: string
   conditions: TimeCondition[]
 }

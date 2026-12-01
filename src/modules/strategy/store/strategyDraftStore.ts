@@ -258,6 +258,31 @@ export function validateStrategyDraft(draft: StrategyDraft): StrategyValidationI
     issues.push({ path: 'time-groups', message: duplicateTimeGroup ? `时间条件组名称重复：${duplicateTimeGroup}` : '时间条件组名称不能为空' })
   }
   draft.timeConditionGroups.forEach((group, groupIndex) => {
+    if (group.sourceType === "TIMETABLE") {
+      const path = `time-group-${groupIndex}`
+      const snapshot = group.timetable
+      if (!snapshot || !snapshot.laboratoryId || !snapshot.semesterId || !snapshot.rules.length) {
+        issues.push({ path, message: "请选择实验室和学期并导入课程，空课表不能保存" })
+        return
+      }
+      if (!isValidZone(snapshot.zoneId) || !snapshot.semesterStartDate || !snapshot.semesterEndDate
+        || snapshot.semesterEndDate < snapshot.semesterStartDate) {
+        issues.push({ path, message: "学期日期或时区无效" })
+      }
+      if (duplicate(snapshot.rules.map((rule) => rule.ruleId)) !== undefined) {
+        issues.push({ path, message: "课程规则标识重复" })
+      }
+      snapshot.rules.forEach((rule) => {
+        if (!Number.isInteger(rule.startWeek) || !Number.isInteger(rule.endWeek)
+          || rule.startWeek < 1 || rule.endWeek < rule.startWeek
+          || !Number.isInteger(rule.weekday) || rule.weekday < 1 || rule.weekday > 7
+          || !["Single", "Double", "Both"].includes(rule.weekType)
+          || !rule.startTime || !rule.endTime || rule.endTime <= rule.startTime) {
+          issues.push({ path, message: "请检查课程周次、星期及起止时间" })
+        }
+      })
+      return
+    }
     const duplicateCondition = duplicate(group.conditions.map((condition) => condition.conditionId))
     if (duplicateCondition !== undefined) {
       issues.push({ path: `time-group-${groupIndex}`, message: '时间条件标识重复' })

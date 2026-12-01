@@ -14,6 +14,23 @@ import {
 } from './strategyDraftStore'
 
 describe('strategyDraftStore', () => {
+  it('round trips timetable rule snapshots independently and rejects empty rules', () => {
+    const draft = createStrategyDraft(null)
+    draft.timeConditionGroups[0] = {
+      groupId: '课表', sourceType: 'TIMETABLE', conditions: [],
+      timetable: { laboratoryId: 'lab', semesterId: 'semester', semesterStartDate: '2026-09-01',
+        semesterEndDate: '2027-01-15', zoneId: 'Asia/Shanghai', rules: [{ ruleId: 'course',
+          sourceTimetableId: 'source', courseName: '实验', teacherName: '教师', startWeek: 1,
+          endWeek: 16, weekType: 'Single', weekday: 3, startTime: '08:00:00', endTime: '09:40:00' }] },
+    }
+    const serialized = serializeStrategyDraft(draft)
+    const reopened = createStrategyDraft(JSON.parse(JSON.stringify(serialized)))
+    expect(reopened.timeConditionGroups).toEqual(serialized.timeConditionGroups)
+    reopened.timeConditionGroups[0].timetable!.rules[0].startTime = '09:00:00'
+    expect(serialized.timeConditionGroups[0].timetable!.rules[0].startTime).toBe('08:00:00')
+    reopened.timeConditionGroups[0].timetable!.rules = []
+    expect(validateStrategyDraft(reopened).some((issue) => issue.message.includes('空课表不能保存'))).toBe(true)
+  })
   it('creates safe disabled defaults with always groups', () => {
     const draft = createStrategyDraft(null)
     expect(draft.enabled).toBe(false)

@@ -1,4 +1,5 @@
 import { localErrorMessage } from '@/shared/api/apiErrors'
+import { TimetableTimeCard } from './TimetableTimeCard'
 import {
   createContext,
   useContext,
@@ -488,19 +489,21 @@ function TimeGroups({ defaultZoneId }: { defaultZoneId: string }) {
       title="时间条件组"
       description="组内任一时间条件成立即可；空组表示不限制时间。跨午夜时间段会自动延续到次日。"
       action={(
-        <button type="button" onClick={() => update((next) => {
+        <div className="flex gap-2"><button type="button" onClick={() => update((next) => {
+          next.timeConditionGroups.push({ groupId: nextName('课表条件组', next.timeConditionGroups.map((group) => group.groupId)), conditions: [], sourceType: 'TIMETABLE', timetable: null })
+        })} className={`${smallButton} bg-[#e2f2eb] text-[#146c4d]`}>关联课表</button><button type="button" onClick={() => update((next) => {
           next.timeConditionGroups.push({
             groupId: nextName('时间条件组', next.timeConditionGroups.map((group) => group.groupId)),
             conditions: [],
           })
-        })} className={`${smallButton} shrink-0 bg-[#147a56] text-white`}>添加时间组</button>
+        })} className={`${smallButton} shrink-0 bg-[#147a56] text-white`}>添加时间组</button></div>
       )}
     >
       <div className="grid gap-4">
         {draft.timeConditionGroups.map((group, groupIndex) => {
           const references = timeGroupReferences(draft, group.groupId)
           return (
-            <article key={groupIndex} className="rounded-[18px] border border-[#d8e3de] bg-[#f4f8f6] p-4">
+            <article key={groupIndex} className={`rounded-[18px] border p-4 ${group.sourceType === 'TIMETABLE' ? 'border-orange-200 bg-orange-50/50' : 'border-[#d8e3de] bg-[#f4f8f6]'}`}>
               <div className="mb-4 flex flex-wrap items-end gap-3">
                 <label className="grid min-w-[220px] flex-1 gap-1 text-[11px] font-bold text-[#75847d]">时间组名称
                   <input
@@ -525,7 +528,7 @@ function TimeGroups({ defaultZoneId }: { defaultZoneId: string }) {
                   删除组
                 </button>
               </div>
-              {group.conditions.length === 0 ? (
+              {group.sourceType === 'TIMETABLE' ? <TimetableTimeCard value={group.timetable} onChange={(value) => update((next) => { next.timeConditionGroups[groupIndex].timetable = value })} /> : group.conditions.length === 0 ? (
                 <EmptyGroupHint>没有时间条件，此组始终满足。</EmptyGroupHint>
               ) : (
                 <div className="grid gap-2.5">
@@ -541,13 +544,13 @@ function TimeGroups({ defaultZoneId }: { defaultZoneId: string }) {
                   ))}
                 </div>
               )}
-              <button
+              {group.sourceType !== 'TIMETABLE' && <button
                 type="button"
                 onClick={() => update((next) => { next.timeConditionGroups[groupIndex].conditions.push(createEmptyTimeCondition(defaultZoneId)) })}
                 className={`${smallButton} mt-3 bg-[#e2f2eb] text-[#146c4d]`}
               >
                 ＋ 添加时间条件
-              </button>
+              </button>}
             </article>
           )
         })}

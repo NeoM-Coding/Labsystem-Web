@@ -43,6 +43,7 @@ export function TimetableTimeCard({ value, onChange, previewData }: {
       const courses = await data.loadCourses(semesterId, laboratoryId)
       if (!courses.length) { setError('所选实验室和学期没有课程，原内容已保留；空课表不能保存'); return }
       onChange({ laboratoryId, semesterId, semesterStartDate: semester.startDate,
+        matchMode: value?.matchMode ?? 'CLASS_TIME',
         semesterEndDate: semester.endDate, zoneId: value?.zoneId ?? 'Asia/Shanghai',
         rules: courses.map((course) => ({ ruleId: createDraftId('course'), sourceTimetableId: course.id,
           courseName: course.courseName, teacherName: course.teacherName, startSection: course.startSection, endSection: course.endSection, startWeek: course.startWeek,
@@ -60,6 +61,13 @@ export function TimetableTimeCard({ value, onChange, previewData }: {
   return <div className="grid gap-3 overflow-hidden rounded-2xl border border-orange-200 bg-orange-50/60 p-4">
     <h3 className="font-semibold tracking-tight text-orange-950">关联课表</h3>
     <p className="text-sm text-slate-500">导入独立副本；修改仅影响当前时间条件组。</p>
+    {value && <label className="grid gap-1 text-xs font-semibold text-orange-950">满足条件
+      <select aria-label="课表满足模式" className={inputClass} disabled={busy} value={value.matchMode ?? 'CLASS_TIME'}
+        onChange={(event) => onChange({ ...value, matchMode: event.target.value as 'CLASS_TIME' | 'FREE_TIME' })}>
+        <option value="CLASS_TIME">有课时满足</option><option value="FREE_TIME">无课时满足（全天）</option>
+      </select>
+      <span className="font-normal text-orange-900/70">{value.matchMode === 'FREE_TIME' ? '在所选学期内，合并课程时间后取全天补集；无课日期整天满足，学期外不满足。' : '任一课程时间段内满足。'}</span>
+    </label>}
     <div className="flex flex-wrap gap-2">
       <select aria-label="课表实验室" disabled={busy} className={inputClass} value={laboratoryId} onChange={(e) => setLaboratoryId(e.target.value)}>
         <option value="">选择实验室</option>{data?.laboratories.map((item) => <option key={item.id} value={item.id}>{item.laboratoryName}</option>)}

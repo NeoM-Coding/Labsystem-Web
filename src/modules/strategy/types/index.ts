@@ -51,6 +51,7 @@ export interface CourseTimeRule {
 }
 
 export interface TimetableSnapshot {
+  matchMode?: 'CLASS_TIME' | 'FREE_TIME'
   laboratoryId: string
   semesterId: string
   semesterStartDate: string

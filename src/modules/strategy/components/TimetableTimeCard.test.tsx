@@ -1,13 +1,16 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import TimetableTimeCardPreviewPage from '../pages/TimetableTimeCardPreviewPage'
 
 describe('independent timetable rule card', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
   beforeAll(() => {
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
     HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
   })
   it('imports rules, edits independently, confirms replacement and blocks empty state', async () => {
+    // HTTP deployments may expose crypto but omit the secure-context-only randomUUID.
+    vi.stubGlobal('crypto', {})
     render(<TimetableTimeCardPreviewPage />)
     fireEvent.change(screen.getByLabelText('课表实验室'), { target: { value: 'lab-demo' } })
     fireEvent.change(screen.getByLabelText('课表学期'), { target: { value: 'semester-demo' } })

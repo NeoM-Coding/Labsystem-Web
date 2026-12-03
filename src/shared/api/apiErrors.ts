@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { ErrorCode, errorCatalog } from './errorCodes'
 
 export type ErrorPolicy = 'global' | 'local' | 'silent'
-export type ErrorKind = 'business' | 'network' | 'timeout' | 'cancelled'
+export type ErrorKind = 'business' | 'system' | 'network' | 'timeout' | 'cancelled'
 export class ApiError extends Error {
   constructor(
     public readonly code: number,
@@ -11,7 +11,7 @@ export class ApiError extends Error {
     message: string,
     public readonly data?: unknown,
     public readonly traceId?: string,
-    public readonly kind: ErrorKind = 'business',
+    public readonly kind: ErrorKind = httpStatus >= 500 ? 'system' : 'business',
     public readonly policy: ErrorPolicy = 'global',
   ) { super(message); this.name = 'ApiError' }
 }
@@ -42,7 +42,8 @@ export function errorFromResponse(body: unknown, status: number, policy: ErrorPo
   const code = typeof value.code === 'number' ? value.code : httpFallbacks[status] ?? ErrorCode.INTERNAL_ERROR
   return new ApiError(code, status,
     typeof value.msg === 'string' && value.msg.trim() ? value.msg : defaultMessage(code),
-    value.data, typeof value.traceId === 'string' ? value.traceId : undefined, 'business', policy)
+    value.data, typeof value.traceId === 'string' ? value.traceId : undefined,
+    status >= 500 || code === ErrorCode.INTERNAL_ERROR ? 'system' : 'business', policy)
 }
 interface ErrorNotifications {
   errors: ApiError[]

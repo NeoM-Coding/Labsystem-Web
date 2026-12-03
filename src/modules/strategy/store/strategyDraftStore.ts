@@ -14,11 +14,14 @@ import type {
 
 let generatedId = 0
 
-function id(prefix: string) {
+export function createDraftId(prefix: string) {
   generatedId += 1
   const random = globalThis.crypto?.randomUUID?.()
-  return `${prefix}-${random ?? generatedId}`
+  // UI identity only; keep IDs distinct from persisted drafts after a page reload too.
+  return `${prefix}-${random ?? `${Date.now().toString(36)}-${generatedId}-${Math.random().toString(36).slice(2)}`}`
 }
+
+const id = createDraftId
 
 export type DraftAction = StrategyAction & { _key: string }
 export type DraftActionGroup = Omit<ActionGroup, 'actions'> & { actions: DraftAction[] }

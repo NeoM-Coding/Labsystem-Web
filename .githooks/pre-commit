@@ -1,0 +1,4 @@
+#!/bin/zsh
+set -eu
+repo_root=$(git rev-parse --show-toplevel)
+exec /bin/zsh -lic 'set -eu; cd -- "$1"; print -- "[pre-commit] 运行前端全量测试，失败将阻止提交"; pnpm test' pre-commit "$repo_root"

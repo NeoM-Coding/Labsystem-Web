@@ -4,6 +4,7 @@ import { listSemesters, listTimetables } from '@/modules/edu/api/edu'
 import { getLaboratories } from '@/modules/laboratory/api/laboratories'
 import type { Semester, Timetable } from '@/modules/edu/types'
 import type { CourseTimeRule, TimetableSnapshot } from '../types'
+import { createDraftId } from '../store/strategyDraftStore'
 
 export interface TimetableCardData {
   semesters: Pick<Semester, 'id' | 'name' | 'startDate' | 'endDate'>[]
@@ -43,11 +44,14 @@ export function TimetableTimeCard({ value, onChange, previewData }: {
       if (!courses.length) { setError('所选实验室和学期没有课程，原内容已保留；空课表不能保存'); return }
       onChange({ laboratoryId, semesterId, semesterStartDate: semester.startDate,
         semesterEndDate: semester.endDate, zoneId: value?.zoneId ?? 'Asia/Shanghai',
-        rules: courses.map((course) => ({ ruleId: crypto.randomUUID(), sourceTimetableId: course.id,
+        rules: courses.map((course) => ({ ruleId: createDraftId('course'), sourceTimetableId: course.id,
           courseName: course.courseName, teacherName: course.teacherName, startSection: course.startSection, endSection: course.endSection, startWeek: course.startWeek,
           endWeek: course.endWeek, weekType: course.weekType, weekday: course.weekday,
           startTime: course.startTime, endTime: course.endTime })) })
-    } catch { setError('导入失败，原内容已保留，请重试') } finally { setBusy(false) }
+    } catch (cause: unknown) {
+      const reason = cause instanceof Error ? cause.message : '未知错误'
+      setError(`导入失败：${reason}。原内容已保留，请重试`)
+    } finally { setBusy(false) }
   }
   const updateRule = (index: number, patch: Partial<CourseTimeRule>) => {
     if (value) onChange({ ...value, rules: value.rules.map((rule, i) => i === index ? { ...rule, ...patch } : rule) })
@@ -109,7 +113,7 @@ export function TimetableTimeCard({ value, onChange, previewData }: {
       <div className="mt-4 flex justify-end border-t border-orange-100 pt-3"><button type="button" className={`${inputClass} text-red-700`} onClick={() => onChange({ ...value, rules: value.rules.filter((_, i) => i !== index) })}>删除课程</button></div>
     </fieldset>)}
     {value && <button type="button" disabled={busy} className={inputClass} onClick={() => onChange({ ...value, rules: [...value.rules, {
-      ruleId: crypto.randomUUID(), sourceTimetableId: null, courseName: '新增课程', teacherName: '',
+      ruleId: createDraftId('course'), sourceTimetableId: null, courseName: '新增课程', teacherName: '',
       startWeek: 1, endWeek: 1, weekType: 'Both', weekday: 1, startTime: '08:00:00', endTime: '09:40:00',
     }] })}>＋ 新增课程规则</button>}
       </div>
